@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Coding Pipeline</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+</head>
+<body class="bg-gray-950 text-gray-100 min-h-screen flex flex-col items-center p-6">
+
+<div class="w-full max-w-3xl flex flex-col gap-6" x-data="chat()">
+
+    <h1 class="text-2xl font-bold text-indigo-400">Agentic Coding Pipeline</h1>
+
+    <!-- Input -->
+    <div class="flex gap-2">
+        <textarea
+            x-model="task"
+            @keydown.ctrl.enter="submit()"
+            placeholder="Describe what code to write… (Ctrl+Enter to send)"
+            rows="3"
+            class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        ></textarea>
+        <button
+            @click="submit()"
+            :disabled="running || !task.trim()"
+            class="self-end px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 font-semibold text-sm transition"
+        >
+            <span x-show="!running">Run</span>
+            <span x-show="running">…</span>
+        </button>
+    </div>
+
+    <!-- Example prompts -->
+    <div class="flex flex-wrap gap-2">
+        <template x-for="ex in examples" :key="ex">
+            <button
+                @click="task = ex"
+                :disabled="running"
+                class="px-3 py-1 rounded-full bg-gray-800 border border-gray-700 text-xs text-gray-300 hover:border-indigo-500 hover:text-indigo-300 disabled:opacity-40 transition"
+                x-text="ex.length > 60 ? ex.slice(0, 57) + '…' : ex"
+            ></button>
+        </template>
+    </div>
+
+    <!-- Status log -->
+    <div x-show="log.length > 0" class="bg-gray-900 border border-gray-800 rounded-lg p-4 flex flex-col gap-1 text-xs text-gray-400 max-h-40 overflow-y-auto">
+        <template x-for="(entry, i) in log" :key="i">
+            <div class="flex gap-2">
+                <span class="text-indigo-500 shrink-0">›</span>
+                <span x-text="entry"></span>
+            </div>
+        </template>
+    </div>
+
+    <!-- Result -->
+    <div x-show="result" class="bg-gray-900 border border-gray-700 rounded-lg overflow-hidden">
+        <div class="flex items-center justify-between px-4 py-2 bg-gray-800 border-b border-gray-700">
+            <span class="text-xs font-semibold text-green-400 uppercase tracking-wide">Result</span>
+            <button @click="copyResult()" class="text-xs text-gray-400 hover:text-white transition">Copy</button>
+        </div>
+        <pre class="p-4 text-sm overflow-x-auto whitespace-pre-wrap break-words" x-text="result"></pre>
+    </div>
+
+    <!-- Error -->
+    <div x-show="error" class="bg-red-950 border border-red-800 rounded-lg px-4 py-3 text-sm text-red-300" x-text="error"></div>
+
+    <!-- Connection status -->
+    <div class="text-xs text-gray-600 text-right" x-text="status"></div>
+</div>
+
+<script>
+function chat() {
+    return {
+        task: '',
+        examples: [
+            'Write a Java method that reverses a string without using StringBuilder',
+            'Write a Python function that checks if a number is prime',
+            'Write a Java class FizzBuzz that prints numbers 1-100, replacing multiples of 3 with Fizz, 5 with Buzz',
+            'Write a recursive Fibonacci function in Java with memoization',
+            'Write a REST endpoint in Quarkus that returns the current server time as JSON',
+        ],
+        log: [],
+        result: '',
+        error: '',
+        running: false,
+        status: 'Connecting…',
+        ws: null,
+
+        init() {
+            const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+            this.ws = new WebSocket(`${proto}://${location.host}/coding`);
+
+            this.ws.onopen = () => { this.status = 'Connected'; };
+            this.ws.onclose = () => { this.status = 'Disconnected'; };
+            this.ws.onerror = () => { this.status = 'Connection error'; };
+
+            this.ws.onmessage = (e) => {
+                const msg = JSON.parse(e.data);
+                if (msg.type === 'status') {
+                    this.log.push(msg.content);
+                    this.$nextTick(() => {
+                        const el = this.$el.querySelector('.overflow-y-auto');
+                        if (el) el.scrollTop = el.scrollHeight;
+                    });
+                } else if (msg.type === 'result') {
+                    this.result = msg.content;
+                    this.running = false;
+                } else if (msg.type === 'error') {
+                    this.error = msg.content;
+                    this.running = false;
+                }
+            };
+        },
+
+        submit() {
+            if (!this.task.trim() || this.running) return;
+            this.log = [];
+            this.result = '';
+            this.error = '';
+            this.running = true;
+            this.ws.send(this.task.trim());
+        },
+
+
+        copyResult() {
+            navigator.clipboard.writeText(this.result);
+        }
+    };
+}
+</script>
+</body>
+</html>
