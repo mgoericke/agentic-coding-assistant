@@ -1,6 +1,7 @@
 # agentic-coding-assistant
 
 [![CI](https://github.com/mgoericke/agentic-coding-assistant/actions/workflows/ci.yml/badge.svg)](https://github.com/mgoericke/agentic-coding-assistant/actions/workflows/ci.yml)
+[![Docker](https://img.shields.io/badge/ghcr.io-agentic--coding--assistant-blue?logo=docker)](https://github.com/mgoericke/agentic-coding-assistant/pkgs/container/agentic-coding-assistant)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Java](https://img.shields.io/badge/Java-25-blue)](https://openjdk.org/projects/jdk/25/)
 [![Quarkus](https://img.shields.io/badge/Quarkus-3.35.1-4695EB)](https://quarkus.io)
@@ -58,6 +59,8 @@ ollama pull qwen2.5-coder:3b
 # Start with an OpenAI-compatible endpoint (e.g. LM Studio)
 ./mvnw quarkus:dev -Popenai
 ```
+
+Or use Docker Compose — see [Docker](#docker) below.
 
 Open [http://localhost:8090](http://localhost:8090), enter a spec such as:
 
@@ -153,6 +156,45 @@ src/main/resources/
 
 ---
 
+## Docker
+
+A pre-built image is published to the GitHub Container Registry on every push to `main` — built with [Quarkus Jib](https://quarkus.io/guides/container-image#jib), no Docker daemon required in CI.
+
+```bash
+docker pull ghcr.io/mgoericke/agentic-coding-assistant:latest
+```
+
+### Docker Compose — Ollama (local LLM, no API key)
+
+Pulls `qwen2.5-coder:3b` automatically on first run (~2 GB).
+
+```bash
+docker compose up
+```
+
+### Docker Compose — OpenAI-compatible endpoint
+
+Works with [LM Studio](https://lmstudio.ai), the OpenAI API, or any compatible endpoint.
+
+```bash
+# LM Studio running on your host machine (default)
+docker compose -f docker-compose.openai.yml up
+
+# OpenAI API
+OPENAI_BASE_URL=https://api.openai.com/v1 \
+OPENAI_API_KEY=sk-... \
+OPENAI_MODEL=gpt-4o \
+docker compose -f docker-compose.openai.yml up
+```
+
+### Build the image locally
+
+```bash
+./mvnw package -Dquarkus.container-image.build=true
+```
+
+---
+
 ## Key Dependencies
 
 ```xml
@@ -189,6 +231,7 @@ src/main/resources/
 
 ## Roadmap
 
+- [ ] Test coverage — `@QuarkusTest` smoke tests for WebSocket and `/topology` endpoint
 - [ ] Feedback loop — send corrections back into a second pipeline run
 - [ ] TestWriter agent — generate unit tests as a sixth pipeline step
 - [ ] Picocli CLI boundary — run the same pipeline from terminal or CI

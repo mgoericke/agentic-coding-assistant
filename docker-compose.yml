@@ -1,0 +1,63 @@
+# Ollama stack — local LLM, no API key required
+#
+# Usage:
+#   docker compose up
+#
+# On first run, qwen2.5-coder:3b is pulled automatically (~2 GB).
+# Subsequent starts reuse the cached model from the ollama-data volume.
+
+services:
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    environment:
+      - OLLAMA_KEEP_ALIVE=24h
+      - OLLAMA_HOST=0.0.0.0
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    # GPU-Support (NVIDIA) - bei Bedarf einkommentieren
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  ollama-pull:
+    image: ollama/ollama:latest
+    container_name: ollama-pull
+    depends_on:
+      ollama:
+        condition: service_healthy
+    volumes:
+      - ollama-data:/root/.ollama
+    environment:
+      - OLLAMA_HOST=ollama:11434
+    entrypoint: >
+      sh -c "ollama pull qwen2.5-coder:3b && echo 'Model bereit.'"
+    restart: "no"
+
+  app:
+    image: ghcr.io/mgoericke/agentic-coding-assistant:latest
+    ports:
+      - "8090:8090"
+    environment:
+      QUARKUS_LANGCHAIN4J_OLLAMA_BASE_URL: http://ollama:11434
+    depends_on:
+      ollama-pull:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  ollama-data:

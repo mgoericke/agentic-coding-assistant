@@ -25,10 +25,11 @@ jobs:
       - name: Build and test
         run: ./mvnw verify --no-transfer-progress
 
-      - name: Upload build artifact
-        if: success()
-        uses: actions/upload-artifact@v4
-        with:
-          name: quarkus-app
-          path: target/quarkus-app/
-          retention-days: 1
+      - name: Build and push container image
+        run: |
+          ./mvnw package --no-transfer-progress -DskipTests \
+            -Dquarkus.container-image.build=true \
+            -Dquarkus.container-image.push=${{ github.ref == 'refs/heads/main' }}
+        env:
+          QUARKUS_CONTAINER_IMAGE_USERNAME: ${{ github.actor }}
+          QUARKUS_CONTAINER_IMAGE_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
