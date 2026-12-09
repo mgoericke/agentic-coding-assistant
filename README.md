@@ -40,12 +40,12 @@ All agents communicate exclusively through a shared **agentic scope** — a key/
 | Java | 25 |
 | Maven | via `./mvnw` wrapper |
 | Ollama | latest — [ollama.ai](https://ollama.ai) |
-| Model | `qwen2.5-coder:3b` (default) |
+| Model | `qwen3-coder:30b` (default) |
 
 Pull the model before starting:
 
 ```bash
-ollama pull qwen2.5-coder:3b
+ollama pull qwen3-coder:30b
 ```
 
 ---
@@ -92,7 +92,7 @@ LLM provider is selected via `application.properties` or Maven profile. No code 
 ```properties
 quarkus.langchain4j.chat-model.provider=ollama
 quarkus.langchain4j.ollama.base-url=http://localhost:11434
-quarkus.langchain4j.ollama.chat-model.model-id=qwen2.5-coder:3b
+quarkus.langchain4j.ollama.chat-model.model-id=qwen3-coder:30b
 quarkus.langchain4j.ollama.timeout=PT300S
 ```
 
@@ -166,7 +166,7 @@ docker pull ghcr.io/mgoericke/agentic-coding-assistant:latest
 
 ### Docker Compose — Ollama (local LLM, no API key)
 
-Pulls `qwen2.5-coder:3b` automatically on first run (~2 GB).
+Pulls `qwen3-coder:30b` automatically on first run (~18 GB).
 
 ```bash
 docker compose up
