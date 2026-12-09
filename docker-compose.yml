@@ -3,7 +3,7 @@
 # Usage:
 #   docker compose up
 #
-# On first run, qwen2.5-coder:3b is pulled automatically (~2 GB).
+# On first run, qwen3-coder:30b is pulled automatically (~18 GB).
 # Subsequent starts reuse the cached model from the ollama-data volume.
 
 services:
@@ -45,7 +45,7 @@ services:
     environment:
       - OLLAMA_HOST=ollama:11434
     entrypoint: >
-      sh -c "ollama pull qwen2.5-coder:3b && echo 'Model bereit.'"
+      sh -c "ollama pull qwen3-coder:30b && echo 'Model bereit.'"
     restart: "no"
 
   app:
