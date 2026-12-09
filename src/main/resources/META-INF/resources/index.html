@@ -6,68 +6,88 @@
     <title>Coding Pipeline</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <style>
+        [x-cloak] { display: none !important; }
+        html { color-scheme: dark; scrollbar-color: #374151 transparent; }
+        ::selection { background: rgb(99 102 241 / 0.45); color: #fff; }
+        textarea { caret-color: #818cf8; }
+    </style>
 </head>
-<body class="bg-gray-950 text-gray-100 min-h-screen flex flex-col items-center p-6">
+<body class="bg-gray-950 text-gray-100 min-h-screen flex flex-col items-center p-4 sm:p-6">
 
 <div class="w-full max-w-3xl flex flex-col gap-6" x-data="chat()">
 
-    <h1 class="text-2xl font-bold text-indigo-400">Agentic Coding Pipeline</h1>
+    <header class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h1 class="text-2xl font-bold text-indigo-400">Agentic Coding Pipeline</h1>
+        <div class="flex items-center gap-2 text-xs text-gray-400 min-w-0" role="status">
+            <span class="h-2 w-2 rounded-full"
+                  :class="connected ? 'bg-green-400' : (status === 'Connecting…' ? 'bg-amber-400 animate-pulse' : 'bg-red-500')"
+                  aria-hidden="true"></span>
+            <span x-text="status">Connecting…</span>
+        </div>
+    </header>
 
     <!-- Input -->
-    <div class="flex gap-2">
+    <form class="flex flex-col sm:flex-row gap-2" @submit.prevent="submit()">
+        <label for="task" class="sr-only">Task description</label>
         <textarea
+            id="task"
             x-model="task"
-            @keydown.ctrl.enter="submit()"
-            placeholder="Describe what code to write… (Ctrl+Enter to send)"
+            @keydown.ctrl.enter.prevent="submit()"
+            @keydown.meta.enter.prevent="submit()"
+            :placeholder="`Describe what code to write… (${shortcut} to send)`"
             rows="3"
-            class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            class="flex-1 bg-gray-800 border border-gray-700 rounded-lg px-4 py-2 text-sm resize-y min-h-[5.5rem] placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         ></textarea>
         <button
-            @click="submit()"
-            :disabled="running || !task.trim()"
-            class="self-end px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 font-semibold text-sm transition"
-        >
-            <span x-show="!running">Run</span>
-            <span x-show="running">…</span>
-        </button>
-    </div>
+            type="submit"
+            :disabled="running || !connected || !task.trim()"
+            :aria-busy="running"
+            class="sm:self-end min-w-[6.5rem] px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 disabled:opacity-40 disabled:hover:bg-indigo-600 disabled:cursor-not-allowed font-semibold text-sm transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300 focus-visible:ring-offset-2 focus-visible:ring-offset-gray-950"
+            x-text="running ? 'Running…' : 'Run'"
+        >Run</button>
+    </form>
 
     <!-- Example prompts -->
-    <div class="flex flex-wrap gap-2">
+    <div class="flex flex-wrap gap-2" aria-label="Example tasks">
         <template x-for="ex in examples" :key="ex">
             <button
-                @click="task = ex"
+                type="button"
+                @click="task = ex; $nextTick(() => document.getElementById('task').focus())"
                 :disabled="running"
-                class="px-3 py-1 rounded-full bg-gray-800 border border-gray-700 text-xs text-gray-300 hover:border-indigo-500 hover:text-indigo-300 disabled:opacity-40 transition"
+                :title="ex"
+                class="max-w-full truncate text-left px-3 py-1 rounded-full bg-gray-800 border border-gray-700 text-xs text-gray-300 hover:border-indigo-500 hover:text-indigo-300 disabled:opacity-40 disabled:cursor-not-allowed transition focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                 x-text="ex.length > 60 ? ex.slice(0, 57) + '…' : ex"
             ></button>
         </template>
     </div>
 
     <!-- Status log -->
-    <div x-show="log.length > 0" class="bg-gray-900 border border-gray-800 rounded-lg p-4 flex flex-col gap-1 text-xs text-gray-400 max-h-40 overflow-y-auto">
+    <div x-show="log.length > 0" x-cloak x-ref="log" aria-live="polite" aria-label="Pipeline progress"
+         class="bg-gray-900 border border-gray-800 rounded-lg p-4 flex flex-col gap-1 text-xs text-gray-400 max-h-40 overflow-y-auto">
         <template x-for="(entry, i) in log" :key="i">
             <div class="flex gap-2">
-                <span class="text-indigo-500 shrink-0">›</span>
-                <span x-text="entry"></span>
+                <span class="text-indigo-500 shrink-0" aria-hidden="true">›</span>
+                <span class="break-words min-w-0" x-text="entry"></span>
             </div>
         </template>
     </div>
 
     <!-- Result -->
-    <div x-show="result" class="bg-gray-900 border border-gray-700 rounded-lg overflow-hidden">
+    <section x-show="result" x-cloak aria-label="Result" class="bg-gray-900 border border-gray-700 rounded-lg overflow-hidden">
         <div class="flex items-center justify-between px-4 py-2 bg-gray-800 border-b border-gray-700">
-            <span class="text-xs font-semibold text-green-400 uppercase tracking-wide">Result</span>
-            <button @click="copyResult()" class="text-xs text-gray-400 hover:text-white transition">Copy</button>
+            <span class="text-xs font-semibold text-green-400 uppercase tracking-wide">
+                Result<span x-show="resultLang" class="ml-2 font-normal normal-case tracking-normal text-gray-400" x-text="resultLang"></span>
+            </span>
+            <button type="button" @click="copyResult()"
+                    class="text-xs text-gray-400 hover:text-white transition rounded px-1 -mx-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                    x-text="copyLabel">Copy</button>
         </div>
-        <pre class="p-4 text-sm overflow-x-auto whitespace-pre-wrap break-words" x-text="result"></pre>
-    </div>
+        <pre class="p-4 text-sm overflow-x-auto whitespace-pre" x-text="resultCode"></pre>
+    </section>
 
     <!-- Error -->
-    <div x-show="error" class="bg-red-950 border border-red-800 rounded-lg px-4 py-3 text-sm text-red-300" x-text="error"></div>
-
-    <!-- Connection status -->
-    <div class="text-xs text-gray-600 text-right" x-text="status"></div>
+    <div x-show="error" x-cloak role="alert" class="bg-red-950 border border-red-800 rounded-lg px-4 py-3 text-sm text-red-300" x-text="error"></div>
 </div>
 
 <script>
@@ -85,30 +105,54 @@ function chat() {
         result: '',
         error: '',
         running: false,
+        connected: false,
         status: 'Connecting…',
+        copyLabel: 'Copy',
+        shortcut: /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘+Enter' : 'Ctrl+Enter',
         ws: null,
 
+        // The model usually wraps its answer in a single Markdown fence; show the code, not the fence.
+        get fence() {
+            const m = this.result.trim().match(/^```([\w+#.-]*)[^\n]*\n([\s\S]*?)\n?```$/);
+            return m ? { lang: m[1], code: m[2] } : { lang: '', code: this.result };
+        },
+        get resultLang() { return this.fence.lang; },
+        get resultCode() { return this.fence.code; },
+
         init() {
+            this.connect();
+        },
+
+        connect() {
             const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+            this.status = 'Connecting…';
             this.ws = new WebSocket(`${proto}://${location.host}/coding`);
 
-            this.ws.onopen = () => { this.status = 'Connected'; };
-            this.ws.onclose = () => { this.status = 'Disconnected'; };
+            this.ws.onopen = () => { this.connected = true; this.status = 'Connected'; };
+            this.ws.onclose = () => {
+                this.connected = false;
+                this.status = 'Disconnected — reload to reconnect';
+                if (this.running) {
+                    this.running = false;
+                    this.error = 'The connection to the server was lost while the pipeline was running. Reload the page and run the task again.';
+                }
+            };
             this.ws.onerror = () => { this.status = 'Connection error'; };
 
             this.ws.onmessage = (e) => {
-                const msg = JSON.parse(e.data);
+                let msg;
+                try { msg = JSON.parse(e.data); } catch { return; }
                 if (msg.type === 'status') {
                     this.log.push(msg.content);
                     this.$nextTick(() => {
-                        const el = this.$el.querySelector('.overflow-y-auto');
+                        const el = this.$refs.log;
                         if (el) el.scrollTop = el.scrollHeight;
                     });
                 } else if (msg.type === 'result') {
-                    this.result = msg.content;
+                    this.result = msg.content ?? '';
                     this.running = false;
                 } else if (msg.type === 'error') {
-                    this.error = msg.content;
+                    this.error = msg.content || 'The pipeline failed without an error message. Check the server log.';
                     this.running = false;
                 }
             };
@@ -116,16 +160,27 @@ function chat() {
 
         submit() {
             if (!this.task.trim() || this.running) return;
-            this.log = [];
+            if (!this.connected || this.ws.readyState !== WebSocket.OPEN) {
+                this.error = 'Not connected to the server. Reload the page and try again.';
+                return;
+            }
+            this.log = ['Task sent, waiting for the first agent…'];
             this.result = '';
             this.error = '';
+            this.copyLabel = 'Copy';
             this.running = true;
             this.ws.send(this.task.trim());
         },
 
-
-        copyResult() {
-            navigator.clipboard.writeText(this.result);
+        async copyResult() {
+            try {
+                await navigator.clipboard.writeText(this.resultCode);
+                this.copyLabel = 'Copied';
+            } catch {
+                this.copyLabel = 'Copy failed';
+            }
+            clearTimeout(this._copyTimer);
+            this._copyTimer = setTimeout(() => { this.copyLabel = 'Copy'; }, 2000);
         }
     };
 }
