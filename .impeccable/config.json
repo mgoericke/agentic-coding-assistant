@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "ai-color-palette",
+        "value": "*",
+        "files": [
+          "src/main/resources/META-INF/resources/index.html"
+        ],
+        "createdAt": "2026-12-09T23:14:08.827Z",
+        "reason": "user confirmed: incumbent indigo-on-dark palette is intentional, keep as is"
+      }
+    ]
+  }
+}

@@ -47,3 +47,5 @@ nb-configuration.xml
 BLOG.md
 BLOG_DE.md
 CLAUDE.md
+# Impeccable design-hook cache
+.impeccable/hook.cache.json
