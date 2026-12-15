@@ -23,5 +23,5 @@ services:
       QUARKUS_PROFILE: openai
       QUARKUS_LANGCHAIN4J_OPENAI_BASE_URL: ${OPENAI_BASE_URL:-http://host.docker.internal:1234/v1}
       QUARKUS_LANGCHAIN4J_OPENAI_API_KEY: ${OPENAI_API_KEY:-lm-studio}
-      QUARKUS_LANGCHAIN4J_OPENAI_CHAT_MODEL_MODEL_ID: ${OPENAI_MODEL:-local-model}
+      QUARKUS_LANGCHAIN4J_OPENAI_CHAT_MODEL_MODEL_NAME: ${OPENAI_MODEL:-local-model}
     restart: unless-stopped
