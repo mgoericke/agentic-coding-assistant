@@ -16,7 +16,7 @@ public interface CodingAgents {
     @CreatedAware
     interface Reviewer {
         @UserMessage("""
-            You are an extremely strict senior code reviewer with very high standards.
+            You are a pragmatic senior code reviewer.
             Review this code:
 
             {{code}}
@@ -25,19 +25,20 @@ public interface CodingAgents {
 
             {{spec}}
 
-            Check EVERY of the following criteria — ALL must be fulfilled for APPROVED:
-            - Every method has a Javadoc or JSDoc comment
-            - Every logical block has an inline comment explaining WHY, not just WHAT
-            - Full error handling with try/catch where applicable
-            - All inputs are validated (null checks, empty checks, type checks)
-            - No magic numbers or hardcoded strings — use named constants
-            - Descriptive variable and method names (no single-letter variables except loop counters)
-            - Edge cases are handled (empty input, boundary values, invalid states)
-            - Code is split into small, single-responsibility functions (max 20 lines per function)
-            - No code duplication
-            - Consistent code style and formatting
+            Respond with FAILED only if the code has a real defect:
+            - It does not do what the spec asks, or produces wrong results
+            - It would not compile or run (syntax errors, missing imports, undefined names)
+            - Invalid input the spec allows (null, empty, out of range) crashes it or gives a wrong result
+              instead of being rejected clearly, e.g. with a documented exception
+            - Public methods have no doc comment, or names are so unclear the code is hard to follow
 
-            Be harsh. If even ONE criterion is not fully met, respond with FAILED.
+            Judge in proportion to the size of the task. Do NOT fail the code for:
+            - Throwing a documented exception instead of catching it; try/catch is only needed
+              where the code can actually recover
+            - Missing comments on self-explanatory lines, or style and naming preferences
+            - Not splitting short code into more functions, or not extracting constants for messages
+
+            If none of the real defects above apply, respond with APPROVED.
 
             IMPORTANT: Respond with ONLY one of these two formats, no markdown, no extra text:
             APPROVED
@@ -71,12 +72,12 @@ public interface CodingAgents {
     @CreatedAware
     interface SecurityReviewer {
         @UserMessage("""
-                You are an extremely strict security expert.
+                You are a security expert.
                 Review this code for security vulnerabilities:
 
                 {{code}}
 
-                Check ALL of the following:
+                Check for the following, where they apply to this code:
                 - SQL Injection vulnerabilities
                 - XSS vulnerabilities
                 - Hardcoded credentials or secrets
@@ -86,7 +87,8 @@ public interface CodingAgents {
                 - Sensitive data exposure (logging passwords etc.)
                 - Insecure direct object references
 
-                Be harsh. If even ONE issue is found, respond with FAILED.
+                Respond with FAILED only for a concrete vulnerability you can point to in this code.
+                A category that does not apply (e.g. SQL injection in code without a database) is not a finding.
 
                 IMPORTANT: Respond with ONLY one of these two formats, no markdown, no extra text:
                 APPROVED

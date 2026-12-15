@@ -39,13 +39,13 @@ All agents communicate exclusively through a shared **agentic scope** — a key/
 |---|---|
 | Java | 25 |
 | Maven | via `./mvnw` wrapper |
-| Ollama | latest — [ollama.ai](https://ollama.ai) |
-| Model | `qwen3-coder:30b` (default) |
+| LLM (dev mode) | [`mlx_lm.server`](https://github.com/ml-explore/mlx-lm) on port 8081, Apple Silicon |
+| LLM (Docker / prod) | [Ollama](https://ollama.ai) with `qwen3-coder:30b` |
 
-Pull the model before starting:
+Start the MLX server before `quarkus:dev`:
 
 ```bash
-ollama pull qwen3-coder:30b
+mlx_lm.server --model unsloth/Qwen3.6-35B-A3B-UD-MLX-4bit --port 8081
 ```
 
 ---
@@ -53,8 +53,11 @@ ollama pull qwen3-coder:30b
 ## Quick Start
 
 ```bash
-# Start with Ollama (default)
+# Dev mode against the local MLX server (port 8081)
 ./mvnw quarkus:dev
+
+# Dev mode against Ollama instead
+./mvnw quarkus:dev -Dquarkus.langchain4j.chat-model.provider=ollama
 
 # Start with an OpenAI-compatible endpoint (e.g. LM Studio)
 ./mvnw quarkus:dev -Popenai
@@ -87,21 +90,37 @@ The status log shows each agent as it runs:
 
 LLM provider is selected via `application.properties` or Maven profile. No code changes required to switch.
 
-### Ollama (default)
+### Dev mode: MLX (`%dev` profile)
+
+`./mvnw quarkus:dev` talks to `mlx_lm.server` through its OpenAI-compatible API:
+
+```properties
+%dev.quarkus.langchain4j.chat-model.provider=openai
+%dev.quarkus.langchain4j.openai.base-url=http://localhost:8081/v1
+%dev.quarkus.langchain4j.openai.chat-model.model-name=unsloth/Qwen3.6-35B-A3B-UD-MLX-4bit
+%dev.quarkus.langchain4j.openai.chat-model.max-tokens=4096
+```
+
+`max-tokens` matters: `mlx_lm.server` stops at 512 tokens by default.
+
+### Ollama (default outside dev mode)
 
 ```properties
 quarkus.langchain4j.chat-model.provider=ollama
 quarkus.langchain4j.ollama.base-url=http://localhost:11434
 quarkus.langchain4j.ollama.chat-model.model-id=qwen3-coder:30b
+quarkus.langchain4j.ollama.chat-model.model-options.num-ctx=32768
 quarkus.langchain4j.ollama.timeout=PT300S
 ```
+
+`num-ctx` caps the context window. Without it Ollama loads `qwen3-coder:30b` with 262k tokens of context (~46 GB RAM).
 
 ### OpenAI-compatible endpoint (`-Popenai`)
 
 ```properties
 %openai.quarkus.langchain4j.openai.base-url=http://localhost:1234/v1
 %openai.quarkus.langchain4j.openai.api-key=lm-studio
-%openai.quarkus.langchain4j.openai.chat-model.model-id=local-model
+%openai.quarkus.langchain4j.openai.chat-model.model-name=local-model
 ```
 
 Override via environment variables — see `.env.template`.
